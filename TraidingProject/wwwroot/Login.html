@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoX — Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0} body{min-height:100vh;display:grid;place-items:center;background:radial-gradient(circle at top,#18243a,#060a12 50%,#03050a);font-family:Barlow,Arial,sans-serif;color:#f8fafc;padding:24px}.card{width:min(440px,100%);background:rgba(13,20,32,.92);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 80px rgba(0,0,0,.45);border-radius:28px;padding:32px}.logo{display:flex;align-items:center;gap:10px;margin-bottom:22px}.logo-box{width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#f3ba2f;color:#111827;font-weight:800}.logo-text{font-size:24px;font-weight:800}.tabs{display:grid;grid-template-columns:1fr 1fr;background:#0a101b;border-radius:16px;padding:5px;margin-bottom:20px}.tabs button{border:0;background:transparent;color:#94a3b8;border-radius:12px;padding:11px;font-weight:700;cursor:pointer}.tabs button.active{background:#f3ba2f;color:#111827}label{display:block;margin:14px 0 7px;color:#cbd5e1;font-size:14px}input,select{width:100%;background:#070b13;border:1px solid rgba(255,255,255,.12);color:#f8fafc;border-radius:14px;padding:13px 14px;font-size:15px;outline:none}input:focus,select:focus{border-color:#f3ba2f}.hidden{display:none}.submit{width:100%;margin-top:22px;border:0;border-radius:16px;padding:14px 18px;font-size:16px;font-weight:800;background:#f3ba2f;color:#111827;cursor:pointer}.msg{margin-top:14px;min-height:22px;color:#f6465d;font-weight:600}.hint{color:#94a3b8;line-height:1.45;margin-bottom:18px}a{color:#f3ba2f}.small{font-size:13px;color:#94a3b8;margin-top:14px;line-height:1.35}</style>
+</head>
+<body>
+  <main class="card">
+    <div class="logo"><span class="logo-box">CX</span><span class="logo-text">CryptoX</span></div>
+    <p class="hint">Login or create an account to open the trading dashboard.</p>
+    <div class="tabs">
+      <button id="loginTab" class="active" onclick="setMode('login')">Login</button>
+      <button id="registerTab" onclick="setMode('register')">Register</button>
+    </div>
+    <form id="authForm">
+      <div id="usernameWrap" class="hidden"><label>Username</label><input id="username" autocomplete="username" /></div>
+      <label>Email</label><input id="email" type="email" autocomplete="email" required />
+      <label>Password</label><input id="password" type="password" autocomplete="current-password" required />
+      <div id="roleWrap" class="hidden">
+        <label>Role</label><select id="role"><option value="Trader">Trader</option><option value="Admin">Admin</option></select>
+      </div>
+      <div id="adminCodeWrap" class="hidden"><label>Admin code</label><input id="adminCode" placeholder="Only for admin registration" /></div>
+      <button class="submit" type="submit" id="submitBtn">Login</button>
+      <div class="msg" id="msg"></div>
+      <p class="small">Default admin from your backend: <b>admin@trading.com</b> / <b>Admin@123</b></p>
+    </form>
+  </main>
+<script>
+const API = '/api';
+let mode = 'login';
+function parseJwt(token){try{const b=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(atob(b).split('').map(c=>'%'+('00'+c.charCodeAt(0).toString(16)).slice(-2)).join('')))}catch{return {}}}
+function setMode(next){mode=next;document.getElementById('loginTab').classList.toggle('active',mode==='login');document.getElementById('registerTab').classList.toggle('active',mode==='register');document.getElementById('usernameWrap').classList.toggle('hidden',mode==='login');document.getElementById('roleWrap').classList.toggle('hidden',mode==='login');document.getElementById('adminCodeWrap').classList.toggle('hidden',mode==='login');document.getElementById('submitBtn').textContent=mode==='login'?'Login':'Create account';document.getElementById('msg').textContent='';}
+document.getElementById('role').addEventListener('change',e=>{document.getElementById('adminCodeWrap').classList.toggle('hidden',mode==='login'||e.target.value!=='Admin')});
+document.getElementById('authForm').addEventListener('submit',async e=>{e.preventDefault();const msg=document.getElementById('msg');msg.textContent='';const payload={email:email.value.trim(),password:password.value};if(mode==='register'){payload.username=username.value.trim();payload.role=role.value;if(role.value==='Admin')payload.adminCode=adminCode.value.trim();}try{const r=await fetch(`${API}/Auth/${mode}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const text=await r.text();let data;try{data=JSON.parse(text)}catch{data=text}if(!r.ok)throw new Error(typeof data==='string'?data:(data.title||data.message||'Request failed'));localStorage.setItem('token',data.token);const p=parseJwt(data.token);localStorage.setItem('username',p.unique_name||p.name||p['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name']||payload.username||payload.email);localStorage.setItem('role',p.role||p['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']||payload.role||'Trader');window.location.href='index.html';}catch(err){msg.textContent=err.message||'Failed';}});
+</script>
+</body>
+</html>

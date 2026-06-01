@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoX — Admin</title>
+  <style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:Arial,sans-serif;background:#060a12;color:#f8fafc;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}.btn{border:0;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;background:#f3ba2f;color:#111827}.ghost{background:#111827;color:#f8fafc;border:1px solid #263247}.card{background:#0d1420;border:1px solid #263247;border-radius:20px;overflow:hidden}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:14px;border-bottom:1px solid #263247}th{color:#94a3b8;background:#0a101b}select{background:#070b13;color:#f8fafc;border:1px solid #263247;border-radius:10px;padding:8px}.msg{margin:12px 0;color:#f3ba2f}.muted{color:#94a3b8}</style>
+</head>
+<body>
+  <div class="top"><div><h1>Admin panel</h1><p class="muted">Users and roles from your API</p></div><div><button class="btn ghost" onclick="location.href='index.html'">Dashboard</button> <button class="btn" onclick="logout()">Logout</button></div></div>
+  <div class="msg" id="msg"></div>
+  <div class="card"><table><thead><tr><th>ID</th><th>User</th><th>Email</th><th>Role</th><th>Balance</th><th>Active</th><th>Actions</th></tr></thead><tbody id="usersBody"><tr><td colspan="7">Loading...</td></tr></tbody></table></div>
+<script>
+const API='/api';const token=localStorage.getItem('token');if(!token) location.href='Login.html';
+function logout(){localStorage.clear();location.href='Login.html'}
+async function api(url,opt={}){const r=await fetch(API+url,{...opt,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(opt.headers||{})}});const text=await r.text();let data;try{data=JSON.parse(text)}catch{data=text}if(r.status===401||r.status===403)throw new Error('Admin access required. Login with admin account.');if(!r.ok)throw new Error(typeof data==='string'?data:(data.title||'Request failed'));return data}
+async function load(){const msg=document.getElementById('msg');try{const users=await api('/Admin/users');usersBody.innerHTML=users.map(u=>`<tr><td>${u.id}</td><td>${u.username}</td><td>${u.email}</td><td><select onchange="changeRole(${u.id},this.value)"><option ${u.role==='Trader'?'selected':''}>Trader</option><option ${u.role==='Admin'?'selected':''}>Admin</option></select></td><td>$${Number(u.balance).toFixed(2)}</td><td>${u.isActive?'Yes':'No'}</td><td><button class="btn ghost" onclick="deactivate(${u.id})">Deactivate</button></td></tr>`).join('');msg.textContent='';}catch(e){msg.textContent=e.message;usersBody.innerHTML='<tr><td colspan="7">Could not load users</td></tr>';}}
+async function deactivate(id){try{await api(`/Admin/users/${id}/deactivate`,{method:'PATCH'});load()}catch(e){msg.textContent=e.message}}
+async function changeRole(id,role){try{await api(`/Admin/users/${id}/role`,{method:'PATCH',body:JSON.stringify(role)});load()}catch(e){msg.textContent=e.message}}
+load();
+</script>
+</body>
+</html>

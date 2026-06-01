@@ -1,0 +1,609 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CryptoX — Pro Trading</title>
+
+    <script>
+        if (!localStorage.getItem('token')) {
+            window.location.href = 'Login.html';
+        }
+    </script>
+
+    <link rel="stylesheet" href="Style.css" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=Barlow:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.1/dist/lightweight-charts.standalone.production.js"></script>
+
+    <style>
+        body.light {
+            --bg-0: #f4f6fb;
+            --bg-1: #ffffff;
+            --bg-2: #f8fafc;
+            --bg-3: #eef2f7;
+            --bg-hover: #e2e8f0;
+            --bd-dim: rgba(15,23,42,0.08);
+            --bd-soft: rgba(15,23,42,0.14);
+            --bd-hi: rgba(15,23,42,0.22);
+            --txt-1: #111827;
+            --txt-2: #475569;
+            --muted: #64748b;
+        }
+
+            body.light .topbar,
+            body.light .ticker-bar,
+            body.light .pair-panel,
+            body.light .chart-panel,
+            body.light .right-panel,
+            body.light .port-card,
+            body.light .markets-table-wrap,
+            body.light .orders-panel,
+            body.light .ob-section,
+            body.light .trade-form {
+                background: var(--bg-1);
+            }
+
+        .user-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .user-meta {
+            line-height: 1.05;
+            min-width: 80px;
+        }
+
+        .user-meta-name {
+            font-weight: 800;
+            font-size: 12px;
+            color: var(--txt-1);
+        }
+
+        .user-meta-role {
+            font-size: 10px;
+            color: var(--txt-2);
+        }
+
+        .simple-card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .simple-action-card {
+            background: var(--bg-1);
+            border: 1px solid var(--bd-dim);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+        }
+
+            .simple-action-card h3 {
+                margin-bottom: 8px;
+                color: var(--txt-1);
+            }
+
+            .simple-action-card p {
+                color: var(--txt-2);
+                margin-bottom: 14px;
+            }
+
+        .admin-nav {
+            display: none;
+            color: var(--gold) !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="topbar" role="banner">
+        <div class="topbar-left">
+            <div class="logo">
+                <span class="logo-box">CX</span>
+                <span class="logo-text">CryptoX</span>
+            </div>
+
+            <nav class="topnav" aria-label="Main navigation">
+                <a class="topnav-item active" href="#" onclick="switchPage('trade', this)">Trade</a>
+                <a class="topnav-item" href="#" onclick="switchPage('markets', this)">Markets</a>
+                <a class="topnav-item" href="#" onclick="switchPage('futures', this)">Futures</a>
+                <a class="topnav-item" href="#" onclick="switchPage('earn', this)">Earn</a>
+                <a class="topnav-item" href="#" onclick="switchPage('more', this)">More</a>
+                <a class="topnav-item admin-nav" id="adminNavBtn" href="Admin.html">Admin</a>
+            </nav>
+        </div>
+
+        <div class="topbar-center">
+            <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 16 16" fill="none">
+                    <circle cx="6.5" cy="6.5" r="4.5" stroke="currentColor" stroke-width="1.4" />
+                    <path d="M10 10l3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                </svg>
+                <input id="globalSearch" type="text" placeholder="Search markets..." aria-label="Search markets" autocomplete="off" />
+            </div>
+        </div>
+
+        <div class="topbar-right">
+            <button class="btn-wallet" onclick="switchPage('portfolio')">
+                <svg viewBox="0 0 18 18" fill="none">
+                    <rect x="2" y="5" width="14" height="10" rx="1.5" stroke="currentColor" stroke-width="1.3" />
+                    <path d="M2 8h14" stroke="currentColor" stroke-width="1.3" />
+                    <circle cx="13" cy="12" r="1" fill="currentColor" />
+                </svg>
+                <span id="walletAmount">$10,000.00</span>
+            </button>
+
+            <button class="icon-btn" id="themeToggleBtn" title="Toggle dark/light mode" aria-label="Toggle dark/light mode" onclick="toggleTheme()">
+                <svg viewBox="0 0 18 18" fill="none">
+                    <circle cx="9" cy="9" r="2.5" stroke="currentColor" stroke-width="1.3" />
+                    <path d="M9 2v1.5M9 14.5V16M2 9h1.5M14.5 9H16M3.7 3.7l1.06 1.06M13.24 13.24l1.06 1.06M3.7 14.3l1.06-1.06M13.24 4.76l1.06-1.06" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                </svg>
+            </button>
+
+            <div class="user-box">
+                <div class="user-avatar" id="userAvatar" title="Profile">U</div>
+                <div class="user-meta">
+                    <div class="user-meta-name" id="userNameText">User</div>
+                    <div class="user-meta-role" id="userRoleText">Trader</div>
+                </div>
+                <button class="icon-btn" title="Logout" onclick="logout()">⎋</button>
+            </div>
+        </div>
+    </header>
+
+    <div id="page-trade" class="page active">
+        <div class="ticker-bar">
+            <div class="ticker-selected">
+                <span class="ticker-price" id="hdr-price">$0.00</span>
+                <span class="change-badge pos" id="hdr-change">+0.00%</span>
+            </div>
+
+            <div class="ticker-stats">
+                <span>24h High <strong id="hdr-high" class="pos">$0.00</strong></span>
+                <span>24h Low <strong id="hdr-low" class="neg">$0.00</strong></span>
+                <span>24h Vol <strong id="hdr-vol">0.00</strong></span>
+                <span>24h Vol USDT <strong id="hdr-volq">$0.00</strong></span>
+            </div>
+
+            <div class="page-tabs">
+                <button class="page-tab active" onclick="switchPage('trade', this)" data-page="trade">Trade</button>
+                <button class="page-tab" onclick="switchPage('markets', this)" data-page="markets">Markets</button>
+                <button class="page-tab" onclick="switchPage('portfolio', this)" data-page="portfolio">Portfolio</button>
+            </div>
+        </div>
+
+        <div class="trade-layout">
+            <aside class="pair-panel" aria-label="Pair list">
+                <div class="pair-search-wrap">
+                    <svg viewBox="0 0 14 14" fill="none">
+                        <circle cx="6" cy="6" r="4" stroke="currentColor" stroke-width="1.3" />
+                        <path d="M9 9l3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                    </svg>
+                    <input id="pairSearch" type="text" placeholder="Search pair..." aria-label="Search pair" autocomplete="off" />
+                </div>
+
+                <div class="pair-tabs">
+                    <button class="pair-tab active" data-filter="all">All</button>
+                    <button class="pair-tab" data-filter="fav">Favorites</button>
+                    <button class="pair-tab" data-filter="top">Top</button>
+                    <button class="pair-tab" data-filter="new">New</button>
+                </div>
+
+                <div class="pair-list-header">
+                    <span>Pair</span>
+                    <span>Price</span>
+                    <span>24h %</span>
+                </div>
+
+                <div class="pair-list" id="pairList" role="listbox" aria-label="Trading pairs"></div>
+            </aside>
+
+            <section class="chart-panel" aria-label="Price chart">
+                <div class="chart-topbar">
+                    <div class="chart-symbol-block">
+                        <span class="chart-sym" id="chartSym">BTC/USDT</span>
+                        <span class="chart-live-price" id="chartLivePrice">$0.00</span>
+                        <span class="change-badge pos" id="chartChangeBadge">+0.00%</span>
+                    </div>
+
+                    <div class="tf-btns" role="group" aria-label="Timeframe">
+                        <button class="tf-btn" data-tf="1m" onclick="setTF(this)">1m</button>
+                        <button class="tf-btn" data-tf="5m" onclick="setTF(this)">5m</button>
+                        <button class="tf-btn" data-tf="15m" onclick="setTF(this)">15m</button>
+                        <button class="tf-btn active" data-tf="1h" onclick="setTF(this)">1H</button>
+                        <button class="tf-btn" data-tf="4h" onclick="setTF(this)">4H</button>
+                        <button class="tf-btn" data-tf="1d" onclick="setTF(this)">1D</button>
+                        <button class="tf-btn" data-tf="1w" onclick="setTF(this)">1W</button>
+                    </div>
+                </div>
+
+                <div id="mainChart" aria-label="Candlestick chart"></div>
+
+                <div class="orders-panel">
+                    <div class="orders-tabs">
+                        <button class="orders-tab active" onclick="switchOrderTab(this, 'open')">
+                            Open Orders <span class="badge-cnt" id="openOrderCount">0</span>
+                        </button>
+                        <button class="orders-tab" onclick="switchOrderTab(this, 'history')">Order History</button>
+                        <button class="orders-tab" onclick="switchOrderTab(this, 'positions')">Positions</button>
+                    </div>
+
+                    <div id="tab-open" class="orders-tab-content active">
+                        <table class="orders-table" aria-label="Open orders">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Pair</th>
+                                    <th>Type</th>
+                                    <th>Side</th>
+                                    <th>Price</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Total</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="openOrdersBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="tab-history" class="orders-tab-content">
+                        <table class="orders-table" aria-label="Order history">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Pair</th>
+                                    <th>Type</th>
+                                    <th>Side</th>
+                                    <th>Price</th>
+                                    <th>Amount</th>
+                                    <th>Filled</th>
+                                    <th>Total</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyOrdersBody"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="tab-positions" class="orders-tab-content">
+                        <table class="orders-table" aria-label="Positions">
+                            <thead>
+                                <tr>
+                                    <th>Pair</th>
+                                    <th>Side</th>
+                                    <th>Entry</th>
+                                    <th>Mark</th>
+                                    <th>Size</th>
+                                    <th>PnL</th>
+                                    <th>ROE%</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="positionsBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="right-panel">
+                <div class="ob-section">
+                    <div class="ob-header">
+                        <span class="ob-title">Order Book</span>
+                        <div class="ob-depth-btns">
+                            <button class="ob-depth active">0.01</button>
+                            <button class="ob-depth">0.1</button>
+                            <button class="ob-depth">1</button>
+                        </div>
+                    </div>
+
+                    <div class="ob-cols">
+                        <span>Price (USDT)</span>
+                        <span>Amount</span>
+                        <span>Total USDT</span>
+                    </div>
+
+                    <div class="ob-asks" id="obAsks"></div>
+
+                    <div class="ob-mid" id="obMid">
+                        <span class="ob-mid-price pos" id="obMidPrice">0.00</span>
+                        <span class="ob-spread" id="obSpread">Spread 0.00%</span>
+                    </div>
+
+                    <div class="ob-bids" id="obBids"></div>
+
+                    <div class="recent-trades-mini">
+                        <div class="ob-title" style="padding:8px 10px 4px">Recent Trades</div>
+                        <div class="rt-cols">
+                            <span>Price</span>
+                            <span>Amount</span>
+                            <span>Time</span>
+                        </div>
+                        <div id="recentTradesMini"></div>
+                    </div>
+                </div>
+
+                <div class="trade-form">
+                    <div class="form-buysell">
+                        <button class="form-buy active" id="formBuyBtn" onclick="setFormSide('buy')">Buy</button>
+                        <button class="form-sell" id="formSellBtn" onclick="setFormSide('sell')">Sell</button>
+                    </div>
+
+                    <div class="form-types">
+                        <button class="form-type active" onclick="setFormType(this)">Market</button>
+                        <button class="form-type" onclick="setFormType(this)">Limit</button>
+                        <button class="form-type" onclick="setFormType(this)">Stop</button>
+                    </div>
+
+                    <div class="form-row">
+                        <label>Available</label>
+                        <span id="formAvail" class="mono">$10,000.00 USDT</span>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Price</label>
+                        <div class="form-input-wrap">
+                            <input type="number" id="formPrice" value="0" step="0.01" aria-label="Order price" />
+                            <span class="form-unit">USDT</span>
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label>Amount</label>
+                        <div class="form-input-wrap">
+                            <input type="number" id="formAmount" placeholder="0.00" step="0.0001" aria-label="Order amount" />
+                            <span class="form-unit" id="formUnit">BTC</span>
+                        </div>
+                    </div>
+
+                    <div class="form-pct-btns">
+                        <button onclick="setPct(0.25)">25%</button>
+                        <button onclick="setPct(0.50)">50%</button>
+                        <button onclick="setPct(0.75)">75%</button>
+                        <button onclick="setPct(1.00)">100%</button>
+                    </div>
+
+                    <div class="form-row">
+                        <label>Total</label>
+                        <span id="formTotal" class="mono">$0.00 USDT</span>
+                    </div>
+
+                    <button class="form-submit buy" id="formSubmitBtn" onclick="placeOrder()">Buy BTC</button>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <div id="page-markets" class="page">
+        <div class="markets-page">
+            <div class="markets-hero">
+                <h1>Markets Overview</h1>
+                <p>Real-time Binance crypto prices and demo stock prices.</p>
+            </div>
+
+            <div class="markets-filter-bar">
+                <div class="mkt-tabs">
+                    <button class="mkt-tab active" onclick="filterMarkets('all', this)">All</button>
+                    <button class="mkt-tab" onclick="filterMarkets('crypto', this)">Crypto Tokens</button>
+                    <button class="mkt-tab" onclick="filterMarkets('stocks', this)">Stocks</button>
+                </div>
+
+                <div class="mkt-search-wrap">
+                    <svg viewBox="0 0 14 14" fill="none">
+                        <circle cx="6" cy="6" r="4" stroke="currentColor" stroke-width="1.3" />
+                        <path d="M9 9l3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" />
+                    </svg>
+                    <input id="mktSearch" type="text" placeholder="Search..." aria-label="Search markets" />
+                </div>
+            </div>
+
+            <div class="markets-table-wrap">
+                <table class="markets-table" aria-label="Markets table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Name</th>
+                            <th>Price</th>
+                            <th>24h %</th>
+                            <th>7d %</th>
+                            <th>Market Cap</th>
+                            <th>Volume (24h)</th>
+                            <th>7d Trend</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="marketsBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-portfolio" class="page">
+        <div class="portfolio-page">
+            <div class="port-summary">
+                <div class="port-sum-card main">
+                    <div class="port-sum-label">Total Portfolio Value</div>
+                    <div class="port-sum-val" id="portTotalVal">$10,000.00</div>
+                    <div class="port-sum-sub pos">Loaded from backend when available</div>
+                </div>
+                <div class="port-sum-card">
+                    <div class="port-sum-label">Wallet Balance</div>
+                    <div class="port-sum-val" id="portWalletBalance">$10,000.00</div>
+                    <div class="port-sum-sub">Default balance</div>
+                </div>
+                <div class="port-sum-card">
+                    <div class="port-sum-label">Unrealized P&L</div>
+                    <div class="port-sum-val pos" id="portUnrealPnl">+$0.00</div>
+                    <div class="port-sum-sub">Open positions</div>
+                </div>
+                <div class="port-sum-card">
+                    <div class="port-sum-label">Open Trades</div>
+                    <div class="port-sum-val" id="portOpenCount">0</div>
+                    <div class="port-sum-sub">Current positions</div>
+                </div>
+            </div>
+
+            <div class="port-grid">
+                <div class="port-card">
+                    <div class="port-card-hdr">
+                        <span>Holdings</span>
+                        <span class="mono" style="font-size:11px;color:var(--muted)">Backend + live prices</span>
+                    </div>
+                    <table class="port-table" aria-label="Holdings">
+                        <thead>
+                            <tr>
+                                <th>Asset</th>
+                                <th>Amount</th>
+                                <th>Avg Buy</th>
+                                <th>Current</th>
+                                <th>Value</th>
+                                <th>PnL</th>
+                                <th>PnL%</th>
+                            </tr>
+                        </thead>
+                        <tbody id="holdingsBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="port-card">
+                    <div class="port-card-hdr">
+                        <span>Trade History</span>
+                        <div class="port-filter-btns">
+                            <button class="port-filter active" onclick="filterTrades('all', this)">All</button>
+                            <button class="port-filter" onclick="filterTrades('buy', this)">Buy</button>
+                            <button class="port-filter" onclick="filterTrades('sell', this)">Sell</button>
+                        </div>
+                    </div>
+                    <table class="port-table" id="tradeHistoryTable" aria-label="Trade history">
+                        <thead>
+                            <tr>
+                                <th>Date / Time</th>
+                                <th>Pair</th>
+                                <th>Side</th>
+                                <th>Price</th>
+                                <th>Amount</th>
+                                <th>Total</th>
+                                <th>P&L</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tradeHistoryBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="port-bottom-grid">
+                <div class="port-card" style="padding:16px">
+                    <div class="port-card-hdr" style="padding:0 0 12px">
+                        <span>Allocation</span>
+                    </div>
+                    <div class="alloc-wrap">
+                        <svg id="allocDonut" viewBox="0 0 120 120" aria-label="Portfolio allocation chart"></svg>
+                        <div id="allocLegend" class="alloc-legend"></div>
+                    </div>
+                </div>
+
+                <div class="port-card" style="padding:16px">
+                    <div class="port-card-hdr" style="padding:0 0 12px">
+                        <span>Daily P&L — Last 14 Days</span>
+                    </div>
+                    <div id="pnlMiniChart" style="height:160px"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-futures" class="page">
+        <div class="markets-page">
+            <div class="markets-hero">
+                <h1>Futures</h1>
+                <p>Your open positions from the backend.</p>
+            </div>
+
+            <div class="markets-table-wrap">
+                <table class="markets-table">
+                    <thead>
+                        <tr>
+                            <th>Pair</th>
+                            <th>Side</th>
+                            <th>Entry Price</th>
+                            <th>Current Price</th>
+                            <th>Quantity</th>
+                            <th>PnL</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="futuresBody">
+                        <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">No open futures positions</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-earn" class="page">
+        <div class="markets-page">
+            <div class="markets-hero">
+                <h1>Earn</h1>
+                <p>Demo earn products. Add an Earn table/controller later if you want this saved to SQL.</p>
+            </div>
+
+            <div class="simple-card-grid">
+                <div class="simple-action-card">
+                    <h3>USDT Flexible Earn</h3>
+                    <p>Estimated APY: <span class="pos">4.5%</span></p>
+                    <button class="trade-link-btn" onclick="showToast('info', 'Earn', 'Backend Earn controller is needed to save this.')">Start Earn</button>
+                </div>
+                <div class="simple-action-card">
+                    <h3>BTC Locked Earn</h3>
+                    <p>Estimated APY: <span class="pos">2.1%</span></p>
+                    <button class="trade-link-btn" onclick="showToast('info', 'Earn', 'Backend Earn controller is needed to save this.')">Start Earn</button>
+                </div>
+                <div class="simple-action-card">
+                    <h3>ETH Staking</h3>
+                    <p>Estimated APY: <span class="pos">3.2%</span></p>
+                    <button class="trade-link-btn" onclick="showToast('info', 'Earn', 'Backend Earn controller is needed to save this.')">Start Earn</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-more" class="page">
+        <div class="markets-page">
+            <div class="markets-hero">
+                <h1>More</h1>
+                <p>Account tools and shortcuts.</p>
+            </div>
+
+            <div class="simple-card-grid">
+                <div class="simple-action-card">
+                    <h3>Account</h3>
+                    <p>User: <strong id="moreUserName">User</strong></p>
+                    <p>Role: <strong id="moreUserRole">Trader</strong></p>
+                    <p>Balance: <strong id="moreBalance">$10,000.00</strong></p>
+                </div>
+                <div class="simple-action-card">
+                    <h3>Actions</h3>
+                    <p>Quick access to wallet, theme and logout.</p>
+                    <button class="trade-link-btn" onclick="switchPage('portfolio')">Open Wallet</button>
+                    <button class="trade-link-btn" onclick="toggleTheme()">Dark / Light</button>
+                    <button class="trade-link-btn" onclick="logout()">Logout</button>
+                </div>
+                <div class="simple-action-card" id="adminMoreCard" style="display:none">
+                    <h3>Admin</h3>
+                    <p>Open your admin dashboard.</p>
+                    <button class="trade-link-btn" onclick="window.location.href='Admin.html'">Open Admin</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

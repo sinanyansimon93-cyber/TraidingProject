@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/Front/" />
+  <Folder Name="/Front/html/">
+    <File Path="index.html" />
+  </Folder>
+  <Folder Name="/Front/JS/">
+    <File Path="app.js" />
+  </Folder>
+  <Folder Name="/Front/NewFolder1/">
+    <File Path="Style.css" />
+  </Folder>
+  <Project Path="Services/Services.csproj" />
+  <Project Path="TraidingProject.DAL/TraidingProject.DAL.csproj" />
+  <Project Path="TraidingProject/TraidingProject.csproj" />
+</Solution>
